@@ -7,61 +7,172 @@
 <title>GameArena - Ludo</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center;padding:15px}
-h1{color:#f5c542;font-size:32px}
-.panel{background:#1e293b;padding:16px;border-radius:14px;margin:15px auto;max-width:480px}
-.players{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.player{padding:13px;border-radius:10px;font-weight:bold}
-.red{background:#bd3030}.blue{background:#2563bd}
-.green{background:#21834a}.yellow{background:#b38a13}
-.score{font-size:26px;margin-top:8px}
-button{background:#f5c542;color:#172033;border:0;padding:14px 24px;border-radius:10px;font-size:17px;font-weight:bold}
-#dice{font-size:55px;margin:15px}
-#turn{color:#f5c542;font-weight:bold}
+body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center;padding:12px}
+h1{color:#f5c542}
+.panel{background:#1e293b;padding:14px;border-radius:14px;margin:12px auto;max-width:520px}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.player{padding:10px;border-radius:9px;font-weight:bold}
+.red{background:#b83232}.blue{background:#2563b8}
+.green{background:#21834a}.yellow{background:#a78317}
+.score{font-size:24px;margin-top:5px}
+#board{display:grid;grid-template-columns:repeat(14,1fr);gap:2px;max-width:480px;margin:12px auto;background:#334155;padding:5px;border-radius:10px}
+.cell{aspect-ratio:1;background:#e5e7eb;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:clamp(9px,2.5vw,16px);color:#111}
+.base{background:#64748b}
+.track{background:#fff}
+.center{background:#f5c542}
+button{border:0;border-radius:9px;padding:13px 16px;margin:5px;font-weight:bold;background:#f5c542;color:#111;font-size:15px}
+button:disabled{opacity:.4}
+#dice{font-size:48px;margin:8px}
+#turn{font-weight:bold;color:#f5c542}
+#message{min-height:40px;line-height:1.4}
+.tokens{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.token{border:2px solid white;border-radius:50%;width:35px;height:35px;font-size:12px;color:white;font-weight:bold}
 </style>
 </head>
 <body>
 <h1>🎲 GAMEARENA</h1>
-<p>Traditional Ludo • Play. Compete. Win.</p>
+<p>TRADITIONAL LUDO • PLAY • COMPETE • WIN</p>
 
 <div class="panel">
-<h2>Player Scores</h2>
-<div class="players">
-<div class="player red">🔴 RED<div class="score" id="s0">0</div></div>
-<div class="player blue">🔵 BLUE<div class="score" id="s1">0</div></div>
-<div class="player green">🟢 GREEN<div class="score" id="s2">0</div></div>
-<div class="player yellow">🟡 YELLOW<div class="score" id="s3">0</div></div>
-</div>
+<h2>PLAYER SCORES</h2>
+<div class="scores" id="scores"></div>
 </div>
 
 <div class="panel">
-<h2>Current Turn</h2>
-<div id="turn">RED PLAYER</div>
+<h2>LUDO BOARD</h2>
+<div id="board"></div>
+<p id="turn">RED PLAYER'S TURN</p>
 <div id="dice">🎲</div>
-<button onclick="rollDice()">ROLL DICE</button>
-<p id="message">Roll the dice to begin!</p>
-</div>
-
-<div class="panel">
-<h2>Ludo Game</h2>
-<p>Four players. Roll the dice and compete for the highest score.</p>
+<button onclick="roll()">ROLL DICE</button>
+<p id="message">Roll a six to bring a token onto the board.</p>
+<div id="tokens" class="tokens"></div>
 </div>
 
 <script>
-const players=["RED","BLUE","GREEN","YELLOW"];
-let scores=[0,0,0,0];
-let current=0;
+const names=["RED","BLUE","GREEN","YELLOW"];
+const colors=["#b83232","#2563b8","#21834a","#a78317"];
+const scores=[0,0,0,0];
+const pieces=names.map(()=>Array.from({length:4},()=>({step:-1,points:0,home:false})));
+const starts=[0,13,26,39];
+let current=0,dice=0,rolled=false,finished=false;
 
-function rollDice(){
- const number=Math.floor(Math.random()*6)+1;
- document.getElementById("dice").textContent=number;
- scores[current]+=number;
- document.getElementById("s"+current).textContent=scores[current];
- document.getElementById("message").textContent=
- players[current]+" rolled "+number+" and earned "+number+" points.";
- current=(current+1)%4;
- document.getElementById("turn").textContent=players[current]+" PLAYER";
+const path=[];
+for(let x=0;x<14;x++)path.push([0,x]);
+for(let y=1;y<14;y++)path.push([y,13]);
+for(let x=12;x>=0;x--)path.push([13,x]);
+for(let y=12;y>0;y--)path.push([y,0]);
+
+const board=document.getElementById("board");
+const cells={};
+
+function makeBoard(){
+ for(let y=0;y<14;y++){
+  for(let x=0;x<14;x++){
+   const c=document.createElement("div");
+   c.className="cell";
+   c.id="c"+y+"-"+x;
+   const onPath=path.some(p=>p[0]===y&&p[1]===x);
+   c.classList.add(onPath?"track":"base");
+   if(y>=5&&y<=8&&x>=5&&x<=8)c.classList.add("center");
+   board.appendChild(c);
+   cells[y+"-"+x]=c;
+  }
+ }
+ render();
 }
+
+function render(){
+ document.getElementById("scores").innerHTML=names.map((n,i)=>
+ `<div class="player" style="background:${colors[i]}">${n}<div class="score">${scores[i]}</div></div>`
+ ).join("");
+
+ Object.values(cells).forEach(c=>c.textContent="");
+ pieces.forEach((group,p)=>{
+  group.forEach((t,i)=>{
+   if(t.step>=0&&!t.home){
+    const pos=path[(starts[p]+t.step)%52];
+    const cell=cells[pos[0]+"-"+pos[1]];
+    cell.textContent+=["🔴","🔵","🟢","🟡"][p]+(i+1);
+   }
+  });
+ });
+ document.getElementById("turn").textContent=names[current]+" PLAYER'S TURN";
+ document.getElementById("tokens").innerHTML=pieces[current].map((t,i)=>
+ `<button class="token" style="background:${colors[current]}" onclick="move(${i})" ${!rolled||t.home||t.step<0&&dice!==6||t.step+dice>51?"disabled":""}>${i+1}</button>`
+ ).join("");
+}
+
+function roll(){
+ if(rolled||finished)return;
+ dice=Math.floor(Math.random()*6)+1;
+ rolled=true;
+ document.getElementById("dice").textContent=["⚀","⚁","⚂","⚃","⚄","⚅"][dice-1];
+ document.getElementById("message").textContent=names[current]+" rolled "+dice+". Choose a token to move.";
+ render();
+ const possible=pieces[current].some(t=>!t.home&&(
+  (t.step===-1&&dice===6)||(t.step>=0&&t.step+dice<=51)
+ ));
+ if(!possible){
+  document.getElementById("message").textContent+=" No legal move. Turn passed.";
+  setTimeout(nextTurn,1000);
+ }
+}
+
+function move(i){
+ if(!rolled||finished)return;
+ const t=pieces[current][i];
+ if(t.home||t.step===-1&&dice!==6||t.step>=0&&t.step+dice>51)return;
+
+ if(t.step===-1)t.step=0;
+ else t.step+=dice;
+
+ t.points+=dice;
+ scores[current]+=dice;
+
+ const absolute=(starts[current]+t.step)%52;
+ let captured=0;
+
+ pieces.forEach((group,p)=>{
+  if(p===current)return;
+  group.forEach(enemy=>{
+   if(enemy.step>=0&&!enemy.home&&
+      (starts[p]+enemy.step)%52===absolute){
+    scores[p]=Math.max(0,scores[p]-enemy.points);
+    captured+=enemy.points;
+    enemy.step=-1;
+    enemy.points=0;
+   }
+  });
+ });
+
+ if(t.step===51){
+  t.home=true;
+  t.step=-1;
+  document.getElementById("message").textContent=names[current]+" brought a token home!";
+ }else{
+  document.getElementById("message").textContent=names[current]+" moved "+dice+" spaces and earned "+dice+" points.";
+ }
+ if(captured>0)document.getElementById("message").textContent+=" Captured an opponent! Their score lost "+captured+" points.";
+
+ rolled=false;
+ render();
+
+ if(pieces[current].every(t=>t.home)){
+  finished=true;
+  const highest=Math.max(...scores);
+  document.getElementById("message").textContent="GAME OVER! Winner: "+names[scores.indexOf(highest)]+" with "+highest+" points!";
+  return;
+ }
+ nextTurn();
+}
+
+function nextTurn(){
+ rolled=false;
+ current=(current+1)%4;
+ document.getElementById("dice").textContent="🎲";
+ render();
+}
+makeBoard();
 </script>
 </body>
 </html>
