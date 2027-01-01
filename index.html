@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameArena</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#101827;
+ color:white;
+ text-align:center;
+}
+header{
+ padding:25px;
+ background:#172b49;
+}
+h1{color:#35d6a0;font-size:34px}
+main{padding:30px 18px}
+.card{
+ background:#20334f;
+ padding:25px;
+ border-radius:16px;
+ margin:18px auto;
+ max-width:400px;
+}
+button{
+ background:#20bd89;
+ color:#071b17;
+ border:0;
+ padding:15px 25px;
+ border-radius:9px;
+ font-size:17px;
+ font-weight:bold;
+ margin:8px;
+}
+button:active{transform:scale(.97)}
+footer{color:#aab6c8;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>GAMEARENA</h1>
+<p>Play. Compete. Win.</p>
+</header>
+
+<main>
+<div class="card">
+<h2>Traditional Nigerian WHOT</h2>
+<p>Welcome to GameArena!</p>
+<p>Choose how you want to play.</p>
+<button onclick="startGame()">Play WHOT</button>
+</div>
+
+<div class="card">
+<h2>Competition</h2>
+<p>Challenge other players and compete.</p>
+<button onclick="alert('Online competitions coming soon!')">
+Coming Soon
+</button>
+</div>
+
+<div class="card">
+<h2>Game Rules</h2>
+<p>Match cards by number or shape.</p>
+<p>Play your cards and be the first to finish.</p>
+</div>
+</main>
+
+<footer>GameArena © 2027</footer>
+
+<script>
+function startGame(){
+ alert("Welcome to GameArena WHOT! Your game setup is coming next.");
+}
+</script>
+</body>
+</html>
